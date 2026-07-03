@@ -1,0 +1,45 @@
+name: Deploy and Release App
+
+on:
+  push:
+    tags:
+      - 'v*' # Triggers automatically when you push a version tag like v1.0.0
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps:deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Inject Version Number
+        run: |
+          # Extracts the tag name (e.g., v1.0.2)
+          VERSION_TAG=${GITHUB_REF#refs/tags/}
+          echo "Injecting version $VERSION_TAG into index.html"
+          # Replaces the placeholder string with the true version tag
+          sed -i "s/_VERSION_PLACEHOLDER_/$VERSION_TAG/g" index.html
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.'
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
